@@ -1,0 +1,27 @@
+- name: Install Nginx and PHP-FPM
+  ansible.builtin.apt:
+    name: [nginx, php-fpm]
+    state: present
+
+- name: Configure Nginx for PHP
+  ansible.builtin.copy:
+    src: files/nginx-default.conf
+    dest: /etc/nginx/sites-available/default
+  notify: Restart web server
+
+- name: Remove the default Nginx page
+  ansible.builtin.file:
+    path: /var/www/html/index.nginx-debian.html
+    state: absent
+
+- name: Enable and start PHP-FPM
+  ansible.builtin.service:
+    name: "php{{ php_version }}-fpm"
+    enabled: true
+    state: started
+
+- name: Enable and start Nginx
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: started

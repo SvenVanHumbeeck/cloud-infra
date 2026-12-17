@@ -1,0 +1,23 @@
+- name: Install Apache with mod_php
+  ansible.builtin.apt:
+    name: [apache2, libapache2-mod-php]
+    state: present
+
+- name: Allow uploads up to 50 MB
+  ansible.builtin.copy:
+    dest: "/etc/php/{{ php_version }}/apache2/conf.d/99-upload.ini"
+    content: |
+      upload_max_filesize = 50M
+      post_max_size = 55M
+  notify: Restart web server
+
+- name: Remove the default Apache page
+  ansible.builtin.file:
+    path: /var/www/html/index.html
+    state: absent
+
+- name: Enable and start Apache
+  ansible.builtin.service:
+    name: apache2
+    enabled: true
+    state: started

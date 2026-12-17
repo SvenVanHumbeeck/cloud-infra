@@ -1,0 +1,66 @@
+- name: Configure this server
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    php_version: "8.3"
+
+  tasks:
+    - name: Install common packages
+      ansible.builtin.apt:
+        name: [git, composer, unzip, php-mysql, php-xml, php-mbstring, php-curl]
+        state: present
+        update_cache: true
+
+    - name: Install the web server for this role (api or app)
+      ansible.builtin.include_tasks: "tasks/{{ server_role }}.yml"
+
+    - name: Fetch the application at the pinned version
+      ansible.builtin.git:
+        repo: "{{ app_repo_url }}"
+        dest: /opt/application
+        version: "{{ app_version }}"
+        force: true
+      notify: Restart web server
+
+    - name: Install PHP dependencies
+      ansible.builtin.command: composer install --no-dev --no-interaction
+      args:
+        chdir: /opt/application
+        creates: /opt/application/vendor/autoload.php
+      environment:
+        COMPOSER_ALLOW_SUPERUSER: "1"
+        HOME: /root
+
+    - name: Make the AWS SDK available to the PHP code
+      ansible.builtin.file:
+        src: /opt/application/vendor
+        dest: /var/www/vendor
+        state: link
+        force: true
+
+    - name: Write the application configuration
+      ansible.builtin.template:
+        src: templates/config.php.j2
+        dest: /var/www/config.php
+        owner: root
+        group: www-data
+        mode: "0640"
+      notify: Restart web server
+
+    - name: Deploy the code for this role
+      ansible.builtin.copy:
+        src: "/opt/application/{{ server_role }}/index.php"
+        dest: /var/www/html/index.php
+        remote_src: true
+        mode: "0644"
+      notify: Restart web server
+
+    - name: Apply pending restarts now
+      ansible.builtin.meta: flush_handlers
+
+  handlers:
+    - name: Restart web server
+      ansible.builtin.service:
+        name: "{{ 'apache2' if server_role == 'api' else 'nginx' }}"
+        state: restarted

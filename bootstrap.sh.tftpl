@@ -1,0 +1,23 @@
+#!/bin/bash
+export HOME=/root
+export DEBIAN_FRONTEND=noninteractive
+
+echo "ubuntu:${ssh_password}" | chpasswd
+cat > /etc/ssh/sshd_config.d/01-password.conf <<'EOF'
+PasswordAuthentication yes
+EOF
+systemctl restart ssh
+
+apt-get -o DPkg::Lock::Timeout=300 update
+apt-get -o DPkg::Lock::Timeout=300 install -y ansible git
+
+cat > /root/extra-vars.json <<'EOF'
+${extra_vars}
+EOF
+chmod 600 /root/extra-vars.json
+
+for i in 1 2 3; do
+  ansible-pull -U ${infra_repo_url} -C ${infra_version} -d /opt/infra -i localhost, \
+    ansible/playbook.yml -e @/root/extra-vars.json && break
+  sleep 30
+done
