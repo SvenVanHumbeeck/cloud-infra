@@ -18,6 +18,6 @@ chmod 600 /root/extra-vars.json
 
 for i in 1 2 3; do
   ansible-pull -U ${infra_repo_url} -C ${infra_version} -d /opt/infra -i localhost, \
-    ansible/playbook.yml -e @/root/extra-vars.json && break
+    -e @/root/extra-vars.json ansible/playbook.yml && break
   sleep 30
 done
