@@ -11,6 +11,7 @@
         name: [git, composer, unzip, php-mysql, php-xml, php-mbstring, php-curl]
         state: present
         update_cache: true
+        lock_timeout: 600
 
     - name: Install the web server for this role (api or app)
       ansible.builtin.include_tasks: "tasks/{{ server_role }}.yml"

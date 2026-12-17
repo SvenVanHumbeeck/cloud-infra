@@ -2,6 +2,7 @@
   ansible.builtin.apt:
     name: [apache2, libapache2-mod-php]
     state: present
+    lock_timeout: 600
 
 - name: Allow uploads up to 50 MB
   ansible.builtin.copy:
