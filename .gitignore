@@ -1,7 +1,8 @@
-.vs/
-**/.terraform/
+# Terraform
+.terraform/
 *.tfstate
 *.tfstate.*
-*.tfvars
-.env
+terraform.tfvars
 crash.log
+.env
+.vs/
